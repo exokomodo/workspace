@@ -16,6 +16,6 @@
 [submodule "skills"]
 	path = skills
 	url = https://github.com/exokomodo/skills.git
-[submodule "exokomodo"]
-	path = exokomodo
-	url = https://github.com/exokomodo/exokomodo.git
+[submodule "exokomodo.com"]
+	path = exokomodo.com
+	url = https://github.com/exokomodo/exokomodo.com.git

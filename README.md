@@ -13,7 +13,7 @@ Umbrella git-submodule workspace pinning every active engineering repository und
 | `arcade/`    | [exokomodo/arcade](https://github.com/exokomodo/arcade)      | Playable games (`rogue-type` LÖVE2D + `komodo-demo`)       |
 | `templates/` | [exokomodo/templates](https://github.com/exokomodo/templates)| Multi-language project templates + scaffolder              |
 | `skills/`    | [exokomodo/skills](https://github.com/exokomodo/skills)      | Reusable AI agent skills and plugins                       |
-| `exokomodo/` | [exokomodo/exokomodo](https://github.com/exokomodo/exokomodo)| `.NET 10` Blazor WebAssembly site + custom C# P5 wrapper   |
+| `exokomodo.com/` | [exokomodo/exokomodo.com](https://github.com/exokomodo/exokomodo.com) | `.NET 10` Blazor WebAssembly site + custom C# P5 wrapper   |
 
 ## Usage
 
