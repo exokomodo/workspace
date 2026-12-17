@@ -17,7 +17,7 @@ class WorkspaceSettings:
 
     org: str = "exokomodo"
     checkout_dir: str = "repos"
-    clone_protocol: str = "https"
+    clone_protocol: str = "ssh"
 
 
 @dataclass(slots=True)
@@ -161,7 +161,7 @@ def load_config(path: Path) -> WorkspaceConfig:
     ws = WorkspaceSettings(
         org=str(ws_raw.get("org", "exokomodo")),
         checkout_dir=str(ws_raw.get("checkout_dir", "repos")),
-        clone_protocol=str(ws_raw.get("clone_protocol", "https")),
+        clone_protocol=str(ws_raw.get("clone_protocol", "ssh")),
     )
     if ws.clone_protocol not in VALID_PROTOCOLS:
         raise ValueError(

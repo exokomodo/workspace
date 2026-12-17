@@ -4,7 +4,7 @@
 [workspace]
 org = "exokomodo"
 checkout_dir = "repos"
-clone_protocol = "https"
+clone_protocol = "ssh"
 
 [policy]
 code_license = "MIT-0"

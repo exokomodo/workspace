@@ -20,7 +20,7 @@ Git submodule pointers drift out of sync almost immediately across active reposi
 ## Quickstart
 
 ```sh
-git clone https://github.com/exokomodo/workspace.git
+git clone git@github.com:exokomodo/workspace.git
 cd workspace
 
 # List tracked repositories from workspace.toml
