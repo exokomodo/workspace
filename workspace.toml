@@ -1,0 +1,90 @@
+# ExoKomodo Workspace Configuration
+# Managed via `python3 scripts/ws.py` (Python 3.11+ stdlib only).
+
+[workspace]
+org = "exokomodo"
+checkout_dir = "repos"
+clone_protocol = "https"
+
+[policy]
+code_license = "MIT-0"
+content_license = "CC0-1.0"
+copyright_year = 2026
+copyright_owner = "ExoKomodo"
+codeowners_team = "@exokomodo/admins"
+admin_team_slug = "admins"
+require_all_non_archived_tracked = true
+
+[[repos]]
+name = ".github"
+kind = "content"
+branch = "main"
+description = "ExoKomodo organization profile and public-domain charter"
+tags = ["org", "docs"]
+
+[[repos]]
+name = "arcade"
+kind = "code"
+branch = "main"
+description = "Playable games showcase built with LÖVE2D and Komodo"
+tags = ["games", "lua", "scheme"]
+
+[[repos]]
+name = "clython"
+kind = "code"
+branch = "main"
+description = "Python 3.12 interpreter implemented in Common Lisp"
+tags = ["lisp", "python", "compiler"]
+ignored_paths = ["tests/conformance"]
+
+[[repos]]
+name = "exokomodo.com"
+kind = "code"
+branch = "main"
+description = "ExoKomodo web app (.NET 10 Blazor WebAssembly + C# P5)"
+tags = ["web", "dotnet"]
+ignored_paths = ["src/Client/wwwroot/css/open-iconic"]
+
+[[repos]]
+name = "rhema"
+kind = "code"
+branch = "main"
+description = "Zero-Quicklisp Common Lisp Datalog, rollback store, DRON, and MCP"
+tags = ["lisp", "ai", "datalog"]
+
+[[repos]]
+name = "skills"
+kind = "code"
+branch = "main"
+description = "Reusable AI agent skills and plugins for ExoKomodo"
+tags = ["ai", "skills"]
+
+[[repos]]
+name = "spigot"
+kind = "code"
+branch = "main"
+description = "Self-hosted RSS manager and publisher web app"
+tags = ["web", "typescript", "rss"]
+ignored_paths = ["public/vendor"]
+
+[[repos]]
+name = "summa"
+kind = "code"
+branch = "main"
+description = "C23 stdlib monorepo (dron, spirv, scheme), komodo engine, bred, and daybreak"
+tags = ["c23", "native", "engine"]
+
+[[repos]]
+name = "templates"
+kind = "code"
+branch = "main"
+description = "Unified multi-language project templates and scaffolding"
+tags = ["templates", "tooling"]
+
+[[repos]]
+name = "workspace"
+kind = "code"
+branch = "main"
+self = true
+description = "ExoKomodo AI workspace, config-driven repo manager, planning hub, and org validator"
+tags = ["workspace", "planning", "governance"]

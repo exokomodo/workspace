@@ -1,0 +1,46 @@
+name: Org Validation
+
+on:
+  schedule:
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "workspace.toml"
+      - "scripts/**"
+      - "tests/**"
+      - ".github/workflows/org-validate.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "workspace.toml"
+      - "scripts/**"
+      - "tests/**"
+      - ".github/workflows/org-validate.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate ExoKomodo Org Compliance
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout workspace
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Run unit tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Validate newest commits across ExoKomodo org
+        env:
+          GITHUB_TOKEN: ${{ secrets.ORG_READ_TOKEN || secrets.GITHUB_TOKEN }}
+        run: python3 scripts/ws.py validate --mode remote --markdown-summary "${GITHUB_STEP_SUMMARY}"
