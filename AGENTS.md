@@ -95,5 +95,5 @@ python3 scripts/ws.py validate --mode local
 ## Commit & Pull Request Conventions
 
 - Use `git commit -s` (`Signed-off-by:`) when committing across ExoKomodo repositories (`summa` enforces this via hook).
-- Never push directly to protected `main` branches (`summa`, `clython`, `spigot`, `exokomodo.com`); open PRs and verify CI passes.
+- Never push directly to protected `main` branches (`summa`, `clython`, `spigot`, `exokomodo.com`, `rhema`, `vigil`, `organon`, `lysis`, `skills`, `templates`, `workspace`); open PRs and verify CI passes.
 - Before pushing changes to `workspace`, run `make check` (`python3 -m unittest discover -s tests -v` + CLI smoke checks).

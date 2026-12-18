@@ -1,6 +1,6 @@
 # Design 0002: Organon — Architecture, MCP Contract, Visualizer & Companion Skill
 
-- **Status:** Ready for Implementation
+- **Status:** Implemented
 - **Proposal:** [`planning/proposals/0002-organon.md`](../proposals/0002-organon.md)
 - **Affected Repos:** `exokomodo/organon` (new Go repo), `exokomodo/skills`, `exokomodo/workspace` (sibling consumer: [`0003-lysis`](./0003-lysis.md))
 - **Licensing:** Code under `MIT-0` (`Copyright 2026 ExoKomodo`); documentation, schemas, and planning artifacts under `CC0-1.0`; `.github/CODEOWNERS` set to `* @exokomodo/admins`.
