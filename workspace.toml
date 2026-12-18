@@ -46,6 +46,13 @@ tags = ["web", "dotnet"]
 ignored_paths = ["src/Client/wwwroot/css/open-iconic"]
 
 [[repos]]
+name = "lysis"
+kind = "code"
+branch = "main"
+description = "AI reverse-engineering, clean-room analysis, and re-implementation toolkit built on Organon"
+tags = ["go", "ai", "rea"]
+
+[[repos]]
 name = "organon"
 kind = "code"
 branch = "main"

@@ -5,7 +5,9 @@
 - **Affected Repos:** `exokomodo/lysis` (new), `exokomodo/skills`, `exokomodo/templates`, `exokomodo/workspace`, `exokomodo/organon` (dependency)
 - **Design Doc:** [`../designs/0003-lysis.md`](../designs/0003-lysis.md)
 - **Related Proposals:** [`0002-organon`](./0002-organon.md) (Organon — core work-graph orchestration, state, cyclic verification, and live web visualizer substrate; see [`../designs/0002-organon.md`](../designs/0002-organon.md))
-- **Related Issues:** (to be filed on per-repo GitHub issue boards upon acceptance)
+- **Related Issues:**
+  - `exokomodo/lysis`: [#1](https://github.com/exokomodo/lysis/issues/1) (M1), [#2](https://github.com/exokomodo/lysis/issues/2) (M2), [#3](https://github.com/exokomodo/lysis/issues/3) (M3), [#4](https://github.com/exokomodo/lysis/issues/4) (M4), [#5](https://github.com/exokomodo/lysis/issues/5) (M5)
+  - `exokomodo/skills`: [#2](https://github.com/exokomodo/skills/issues/2) (companion skill)
 
 ## Problem & SaaS / Tool Replaced
 
