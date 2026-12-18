@@ -27,6 +27,7 @@ This workspace intentionally **does not use Git submodules** (which drift out of
 | `clython` | `code` (`MIT-0`) | Python 3.12 interpreter implemented in Common Lisp |
 | `exokomodo.com` | `code` (`MIT-0`) | Web app (`.NET 10` Blazor WebAssembly + C# P5 wrapper) |
 | `organon` | `code` (`MIT-0`) | Local-first AI work-graph engine, MCP server, and live web visualizer |
+| `pi-local-models` | `code` (`MIT-0`) | Drop-in local open-weight GGUF runner (`llama.cpp` router) + Pi / T3 Code configuration |
 | `rhema` | `code` (`MIT-0`) | Zero-Quicklisp Common Lisp Datalog, rollback store, DRON, Obsidian, MCP |
 | `skills` | `code` (`MIT-0`) | Reusable AI agent skills and plugins (`cuj-design`, `av-ai`, `ralph`) |
 | `spigot` | `code` (`MIT-0`) | Self-hosted RSS manager & publisher web app |

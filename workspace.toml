@@ -53,6 +53,13 @@ description = "Local-first AI work-graph engine, MCP server, and live web visual
 tags = ["go", "ai", "mcp"]
 
 [[repos]]
+name = "pi-local-models"
+kind = "code"
+branch = "main"
+description = "Drop-in local open-weight GGUF runner (llama.cpp router) + Pi / T3 Code configuration"
+tags = ["ai", "models"]
+
+[[repos]]
 name = "rhema"
 kind = "code"
 branch = "main"
