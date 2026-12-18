@@ -21,6 +21,12 @@ ExoKomodo builds public-domain FOSS alternatives to proprietary SaaS tools—pri
 - [`templates`](https://github.com/exokomodo/templates): Multi-language project templates pre-configured with `MIT-0`, `CODEOWNERS`, formatting, and CI.
 - [`workspace`](https://github.com/exokomodo/workspace): Config-driven repo management (`workspace.toml`), meta-planning hub, and daily cross-org compliance checks.
 
+## Active Proposals & Designs
+
+- **`vigil`** — [Proposal 0001](./proposals/0001-vigil.md) · [Design 0001](./designs/0001-vigil.md) — Public-domain, self-hostable cross-platform accountability & content blocker (Rust core/daemons/server + TypeScript web portal + thin iOS/Android shims; replaces Covenant Eyes / Victory Shield).
+- **`organon`** — [Proposal 0002](./proposals/0002-organon.md) · [Design 0002](./designs/0002-organon.md) — Local-first AI work-graph engine, MCP server, live web visualizer, and `exokomodo/skills` companion skill (Go + `//go:embed` UI + pure-Go SQLite).
+- **`lysis`** — [Proposal 0003](./proposals/0003-lysis.md) · [Design 0003](./designs/0003-lysis.md) — AI reverse-engineering, clean-room analysis, and re-implementation (REA) toolkit built on `organon` (Python 3.11+ + `exokomodo/skills` companion skill).
+
 ## How to Propose New Projects
 
 1. Draft a proposal in [`planning/proposals/`](./proposals/README.md) using [`proposals/TEMPLATE.md`](./proposals/TEMPLATE.md).
