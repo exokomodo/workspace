@@ -34,6 +34,7 @@ This workspace intentionally **does not use Git submodules** (which drift out of
 | `spigot` | `code` (`MIT-0`) | Self-hosted RSS manager & publisher web app |
 | `summa` | `code` (`MIT-0`) | C23 stdlib monorepo (`dron`, `spirv`, `scheme`), `komodo` SDL3 GPU engine, `bred`, `daybreak` |
 | `templates` | `code` (`MIT-0`) | Multi-language project templates (`c`, `cpp`, `golang`, `lua`, `python`, `rust`, `typescript`) |
+| `vigil` | `code` (`MIT-0`) | Public-domain, self-hostable cross-platform accountability & content blocker (Rust + TS) |
 | `workspace` | `code` (`MIT-0`) | Self-tracked AI workspace, repo manager, planning hub, and daily validator |
 
 ## Organization Rules & Compliance Policy

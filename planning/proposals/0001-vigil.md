@@ -3,7 +3,8 @@
 - **Status:** Accepted
 - **Target Form:** Web App + Native Desktop App + Mobile Clients + Infrastructure
 - **Affected Repos:** `exokomodo/vigil` (new repository), `exokomodo/workspace` (planning & `workspace.toml` registration), `exokomodo/templates` (Rust/TypeScript/Python scaffolding)
-- **Related Issues:** (to be filed on `exokomodo/vigil` once this proposal and [Design 0001](../designs/0001-vigil.md) are accepted)
+- **Related Issues:**
+  - `exokomodo/vigil`: [#1](https://github.com/exokomodo/vigil/issues/1) (Phase 1), [#2](https://github.com/exokomodo/vigil/issues/2) (Phase 2), [#3](https://github.com/exokomodo/vigil/issues/3) (Phase 3), [#4](https://github.com/exokomodo/vigil/issues/4) (Phase 4)
 
 ## Problem & SaaS / Tool Replaced
 

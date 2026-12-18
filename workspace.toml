@@ -103,6 +103,14 @@ description = "Unified multi-language project templates and scaffolding"
 tags = ["templates", "tooling"]
 
 [[repos]]
+name = "vigil"
+kind = "code"
+branch = "main"
+description = "Public-domain, self-hostable cross-platform accountability and content blocker"
+tags = ["rust", "security", "native"]
+ignored_paths = ["data"]
+
+[[repos]]
 name = "workspace"
 kind = "code"
 branch = "main"
