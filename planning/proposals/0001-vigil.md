@@ -1,6 +1,6 @@
 # Proposal 0001: Vigil — Public-Domain, Self-Hostable Accountability & Content Blocker
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Target Form:** Web App + Native Desktop App + Mobile Clients + Infrastructure
 - **Affected Repos:** `exokomodo/vigil` (new repository), `exokomodo/workspace` (planning & `workspace.toml` registration), `exokomodo/templates` (Rust/TypeScript/Python scaffolding)
 - **Related Issues:** (to be filed on `exokomodo/vigil` once this proposal and [Design 0001](../designs/0001-vigil.md) are accepted)
@@ -32,7 +32,7 @@ Vigil replaces these proprietary SaaS offerings with a **public-domain, self-hos
 
 - **Covert Spyware / Non-Consensual Stalkerware:** Enrollment is explicit, transparent, and requires informed consent (or legitimate parental guardianship on supervised family devices). The protected user can view active rules and see what telemetry is reported.
 - **Global TLS MITM Root CA Injection by Default:** We will not install a custom root CA to decrypt arbitrary HTTPS traffic (banking, health, pinned mobile apps) by default. We rely on DNS + TLS SNI/ECH-stripping + QUIC controls + optional browser extensions + optional local on-device AI instead.
-- **Cloud Screenshot Archival:** We will not build a cloud-hosted screenshot archive or transmit raw screenshots to third-party services.
+- **Cloud Screenshot & Thumbnail Archival (Permanent Non-Goal):** We will never build a cloud-hosted screenshot archive or transmit raw screenshots or blurred/redacted thumbnails to third-party servers or moderators (even opt-in); Phase 4 local AI alerts are strictly **metadata-only** permanently to eliminate privacy and legal/CSAM liabilities.
 - **Defeating Unenrolled Devices or Nation-State Adversaries:** A user who buys an unenrolled burner phone or wipes and reinstalls an OS physically escapes local enforcement; the system's guarantee is **high-friction circumvention** plus **unmistakable dead-man's-switch visibility** to the moderator.
 - **Hosted Commercial SaaS Operation:** ExoKomodo will not monetize or operate a paid multi-tenant SaaS service; all components are self-hostable public-domain artifacts.
 
@@ -57,10 +57,10 @@ Vigil replaces these proprietary SaaS offerings with a **public-domain, self-hos
 
 See [Design 0001](../designs/0001-vigil.md) for the complete threat model, platform enforcement specifications, data schemas, API contracts, phased rollout, and tamper verification plan.
 
-## Open Questions
+## Resolved Architecture Decisions
 
-1. **Repository Topology:** Should all components (Rust core, server, web UI, desktop agents, mobile shims, and `CC0-1.0` taxonomies) live in a single monorepo for atomic protocol changes, or split `content/taxonomies` into a dedicated `CC0-1.0` data repo? (Design 0001 recommends a single code monorepo with a clearly demarcated `data/` `CC0-1.0` directory or optional companion data repo.)
-2. **Apple Signing & Distribution Model:** macOS Network System Extensions and iOS `FamilyControls` / `NEFilterDataProvider` entitlements require an Apple Developer account (and Apple entitlement approval for `FamilyControls` distribution). Should ExoKomodo target self-signing documentation for individuals/families first, or also publish community-signed/notarized binaries?
-3. **Local AI Alert Payload Policy:** Design 0001 mandates **metadata-only** alerts (zero raw screenshots) by default for privacy and legal safety. Should blurred/redacted E2EE thumbnails for consenting adult-only profiles be explicitly rejected as a permanent non-goal, or left as an opt-in future consideration?
-4. **Control-Plane Scope for Apple MDM:** Should the lightweight Apple MDM server (for Supervised iOS/macOS Tier 2) be compiled directly into the main Rust control-plane binary as an optional module, or integrate with an existing FOSS MDM (e.g., NanoMDM) via webhook/API?
-5. **Multi-Moderator & Quorum Policies:** For Phase 4+, should a user support multiple co-moderators (e.g., primary + backup accountability partner, or 2-of-2 quorum for uninstalls) from the initial data schema so migration is seamless? (Design 0001 pre-provisions a join table `moderator_assignments` to support this cleanly.)
+1. **Repository Topology:** Single monorepo (`exokomodo/vigil`) housing `MIT-0` code (Rust, TypeScript, Python, thin OS shims) and clearly demarcated `CC0-1.0` `data/` (curated domain/keyword taxonomies, SafeSearch rewrites, policy templates) and `docs/` directories for atomic protocol/schema changes.
+2. **Apple Signing & Distribution Model:** Focus first on self-signing guides and reproducible builds for personal Apple Developer accounts (macOS Network System Extensions and iOS `FamilyControls` / MDM); evaluate community-signed/notarized releases and App Store/TestFlight distribution later.
+3. **Local AI Alert Payload Policy (Phase 4):** Strictly **metadata-only alerts permanently**—both raw screenshots and blurred/redacted thumbnails are permanently rejected as non-goals to eliminate privacy and legal/CSAM liabilities.
+4. **Control-Plane Scope for Apple MDM:** Compile the optional lightweight Apple MDM module directly into the single `vigil-server` binary (preserving zero-dependency single-binary self-hosting).
+5. **Multi-Moderator & Quorum Schema:** Pre-provision the `moderator_assignments` join table in the v1 database schema; the MVP UI remains simple 1:1 Moderator-to-User, while unlocking backup moderators and 2-of-2 unenroll quorum cleanly in Phase 4 without schema migrations.

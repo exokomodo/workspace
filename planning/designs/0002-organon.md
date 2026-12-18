@@ -1,6 +1,6 @@
 # Design 0002: Organon — Architecture, MCP Contract, Visualizer & Companion Skill
 
-- **Status:** Draft
+- **Status:** Ready for Implementation
 - **Proposal:** [`planning/proposals/0002-organon.md`](../proposals/0002-organon.md)
 - **Affected Repos:** `exokomodo/organon` (new Go repo), `exokomodo/skills`, `exokomodo/workspace` (sibling consumer: [`0003-lysis`](./0003-lysis.md))
 - **Licensing:** Code under `MIT-0` (`Copyright 2026 ExoKomodo`); documentation, schemas, and planning artifacts under `CC0-1.0`; `.github/CODEOWNERS` set to `* @exokomodo/admins`.
@@ -28,7 +28,7 @@ Key architectural invariants:
 | **Web UI Bundling** | `//go:embed web/dist/*` compiles the entire frontend into the single binary. Zero runtime Node.js or virtualenv path issues. | Wheel `package_data` + runtime static file resolution across virtualenvs. |
 | **Concurrency** | Native goroutines multiplex MCP stdio/HTTP, embedded HTTP/SSE broker, lease sweeper, and SQLite WAL in one binary (`<15ms` cold start). | GIL + blocking stdlib `sqlite3` inside `asyncio` event loops; higher stdio cold-start latency (~150–400ms). |
 | **Zero-CGO Persistence** | `modernc.org/sqlite` provides pure-Go SQLite with WAL & JSON1, cross-compiling with `CGO_ENABLED=0` for macOS, Linux, and Windows. | Stdlib `sqlite3` is convenient but ties SQLite feature versions to the host Python build. |
-| **Dependency Footprint** | Ultra-lean: Go stdlib + `modernc.org/sqlite` (+ optional `modelcontextprotocol/go-sdk` behind an internal transport interface). | Requires third-party `mcp`, ASGI server (`uvicorn`/`starlette`), and SSE libraries. |
+| **Dependency Footprint** | Ultra-lean: Go stdlib + `modernc.org/sqlite` + official `github.com/modelcontextprotocol/go-sdk` (wrapped behind an internal transport interface). | Requires third-party `mcp`, ASGI server (`uvicorn`/`starlette`), and SSE libraries. |
 
 **Architecture Split:**
 - **`exokomodo/organon` (Go 1.24+):** Graph engine, SQLite store, reducer evaluator, condition evaluator, MCP server, CLI, local hub daemon, and `//go:embed` web visualizer.
@@ -55,7 +55,7 @@ flowchart LR
         HUB["Auto-Elected Local Hub\n127.0.0.1:<port> + Unix Socket\n(HTTP API + SSE Broker + Lease Sweeper)"]
     end
 
-    DB[("SQLite WAL\n.organon/state.db")]
+    DB[("SQLite WAL\n$XDG_STATE_HOME/exokomodo/organon/<hash>/state.db")]
     UI["Browser: Live Web Visualizer\n(Embedded embed.FS + SSE)"]
 
     A1 <--> M1
@@ -73,10 +73,10 @@ flowchart LR
 ```
 
 #### Hub Election & Discovery Protocol
-1. **Database Resolution:** Resolved in order: `--db <path>` flag -> `ORGANON_DB` env var -> `<git-repo-root>/.organon/state.db` -> `<cwd>/.organon/state.db`.
-2. **Hub Lockfile (`.organon/hub.json`):** Stores `{pid, port, socket_path, token, db_path, version, started_at}`. Acquired via atomic `O_CREATE|O_EXCL` / `flock` lock on `.organon/hub.lock`.
+1. **Database & State Dir Resolution:** Resolved in order: `--db <path>` flag -> `ORGANON_DB` env var -> `$XDG_STATE_HOME/exokomodo/organon/<repo-hash>/state.db` (Unix fallback `~/.local/state/exokomodo/organon/<repo-hash>/state.db`; Windows `%LOCALAPPDATA%\exokomodo\organon\<repo-hash>\state.db`, where `<repo-hash>` is the truncated SHA-256 of the canonical `<git-repo-root>` or `<cwd>`). Git working trees stay 100% clean.
+2. **Hub Lockfile (`<state-dir>/hub.json`):** Stores `{pid, port, socket_path, token, db_path, version, started_at}` inside the same resolved state directory alongside `state.db` (with `hub.sock` on Unix). Acquired via atomic `O_CREATE|O_EXCL` / `flock` lock on `<state-dir>/hub.lock`.
 3. **Startup / Attach:**
-   - When any `organon mcp --ui` or `organon cli` runs, it checks `.organon/hub.json` and pings `GET /healthz` over the local Unix domain socket (or `127.0.0.1:<port>` on Windows).
+   - When any `organon mcp --ui` or `organon cli` runs, it checks `<state-dir>/hub.json` and pings `GET /healthz` over the local Unix domain socket (or `127.0.0.1:<port>` on Windows).
    - If healthy, the process attaches to the existing hub: mutations either route through the hub's local socket (giving instant zero-polling SSE fan-out) or commit directly via SQLite WAL and send a lightweight `POST /internal/notify` event-seq poke.
    - If missing or stale (dead PID), the process spawns `organon hub --db <path> --port 0` (preferring default `127.0.0.1:7742`, falling back to an ephemeral loopback port) as a detached background daemon, waits up to 2s for `healthz`, and returns the live URL (`http://127.0.0.1:<port>/?token=<token>` or run-scoped link).
    - If the hub crashes mid-run, MCP/CLI processes **never block**: they fall back immediately to direct SQLite `BEGIN IMMEDIATE` WAL transactions (`PRAGMA busy_timeout = 5000`) and run lazy lease expiration inside `graph_next_work`.
@@ -100,7 +100,7 @@ exokomodo/organon/
 │   ├── reducer/                 # Deterministic state reducers + schema validation
 │   ├── expr/                    # Safe bounded condition expression parser & evaluator
 │   ├── store/                   # SQLite WAL schema, migrations, CAS queries, snapshots
-│   ├── mcp/                     # MCP JSON-RPC 2.0 server (stdio + Streamable HTTP) & tool handlers
+│   ├── mcp/                     # Official go-sdk MCP server behind internal transport interface (stdio + Streamable HTTP)
 │   ├── hub/                     # Local hub election, SSE event broker, lease sweeper, HTTP API
 │   └── web/                     # //go:embed dist/* handler
 ├── web/                         # Frontend source (TypeScript + SVG/Canvas graph UI)
@@ -293,7 +293,7 @@ CREATE INDEX idx_artifacts_node   ON artifacts(run_id, node_id);
 | Kind | Semantics |
 | --- | --- |
 | `task` | Concrete unit of agent work (code edit, analysis, doc generation, fix). |
-| `verification` | Validates outputs against `acceptance_criteria` / `validators` (unit tests, differential oracle, linter, conformance check). Primary source of `on_pass` / `on_fail` routing. |
+| `verification` | Validates outputs against `acceptance_criteria` / `validators` (unit tests, differential oracle, linter, conformance check). Primary source of `on_pass` / `on_fail` routing. Verification is **agent-attested by default**; when `--allow-local-validators` is explicitly enabled on the CLI/hub, Organon executes declared local shell/file checks with bounded timeouts and records stdout/stderr/exit codes directly. |
 | `gate` | Human-in-the-loop (HITL) approval checkpoint. Automatically opens a `gates` record when activated (or via `gate_request`), pauses downstream progression, and transitions to `passed` (`approved`), `failed` (`rejected`), or triggers an `on_fail` revision edge (`revision_requested`). |
 | `fanout` | Structural scatter node. Completing a `fanout` node (or expanding children under it) activates all outgoing parallel branches concurrently. |
 | `join` | Structural barrier & reducer node. Waits until all active incoming branches settle (`passed` or `skipped`, respecting conditional pruning), applies deterministic reducers across branch outputs, and automatically becomes `ready` (or auto-completes if configured as pure structural barrier). |
@@ -386,9 +386,9 @@ Every run declares a `state_schema` mapping top-level state keys to typed reduce
 
 **Unknown keys** outside `state_schema` are rejected by default (`strict_state: true`) so typos never silently fork state; runs may optionally declare a wildcard `extra` `merge_map` key.
 
-### 2.5.1 Optional Compartments & Isolation Policy (First-Class Clean-Room Support)
+### 2.5.1 Compartments & Isolation Policy (Native v1 MVP Clean-Room Support)
 
-To support multi-compartment workflows (most notably sibling project `0003-lysis`'s clean-room Room A / Firewall / Room B separation) cleanly at the engine layer without complicating ordinary runs, a graph may optionally declare `isolation_policy` and per-node `compartment`, `reads_state`, and `writes_state` projections:
+To support multi-compartment workflows (most notably sibling project `0003-lysis`'s clean-room Room A / Firewall / Room B separation) natively at the engine layer from **v1 MVP** without complicating ordinary runs, a graph may optionally declare `isolation_policy` and per-node `compartment`, `reads_state`, and `writes_state` projections:
 
 - **State-Slice Projection (`reads_state` / `writes_state`):** When set on a node, `graph_next_work` and `node_claim` hydrate *only* the allowed top-level state keys and artifact namespaces, and `node_complete`/`node_fail` reject writes outside `writes_state` (`ERR_ISOLATION_VIOLATION`).
 - **Session Taint Tracking (`disjoint_session_compartments`):** When `isolation_policy.disjoint_session_compartments` pairs two compartments (e.g., `[["room_a", "room_b"]]`), any `session_id` recorded in `session_compartments` for `"room_a"` is hard-rejected from claiming any `"room_b"` node (`ERR_CLEAN_ROOM_TAINT_VIOLATION`).
@@ -944,7 +944,7 @@ Page through the append-only event log (supports cursor pagination, node filteri
 
 ### 4.1 Delivery, Security & Real-Time Transport
 
-- **Embedded Single Binary:** Static web assets live in `web/dist/` and are compiled into Go via `//go:embed`. Zero external runtime dependencies.
+- **Embedded Single Binary (Compiled TypeScript):** Frontend source is authored in TypeScript (`web/src/`, typed directly against Go's JSON schemas) and compiled into prebuilt static assets (`web/dist/`) embedded into the Go binary via `//go:embed`. Zero Node.js or external runtime dependencies at execution time.
 - **Loopback-Only & CSRF-Protected:** Binds strictly to `127.0.0.1` (`localhost`). Mutating HTTP endpoints (`POST /api/runs/{id}/gates/{gid}/resolve`, `POST /api/runs/{id}/nodes/{nid}/retry`, `POST /api/runs/{id}/pause`, `POST /api/runs/{id}/rollback`) require a per-hub random 256-bit bearer token (`X-Organon-Token`) delivered in the launch URL (`?token=...` stored in `sessionStorage` and scrubbed via `history.replaceState`) plus `Origin` check against loopback.
 - **SSE Live Updates:**
   - `GET /api/runs/{run_id}/stream` streams `text/event-stream` with `id: <event.seq>`.
@@ -1143,12 +1143,12 @@ How `0003-lysis` uses every contract surface:
    - Scaffold `exokomodo/organon` from `exokomodo/templates/golang` (`MIT-0` with `Copyright 2026 ExoKomodo`, `.github/CODEOWNERS` with `* @exokomodo/admins`).
    - Register in `exokomodo/workspace/workspace.toml` via `python3 scripts/ws.py add organon --sync`, grant `@exokomodo/admins` Admin permission, and verify `python3 scripts/ws.py validate --mode remote`.
    - File milestone tracking issues on `exokomodo/organon` and `exokomodo/skills` linking back to Proposal `0002` and Design `0002`.
-2. **Phase 1 — Core Graph Engine, SQLite Store, Reducers & CLI:**
-   - Implement schema, Tarjan SCC validator, condition DSL, deterministic reducers, bounded cycle traversal, checkpoints/rollback, and `cli` subcommands with full `-race` test coverage.
-3. **Phase 2 — MCP Server & Multi-Agent Local Hub:**
-   - Implement all 14 MCP tools + resources over stdio & Streamable HTTP, lease sweeper, idempotency cache, auto-electing hub daemon, and multi-process contention tests.
-4. **Phase 3 — Embedded Live Web Visualizer & HITL Controls:**
-   - Build static frontend (`web/dist/` embedded via `//go:embed`), SSE streaming with `Last-Event-ID`, cyclic back-edge lane layout, collapsible compound subgraphs, node/state/event inspectors, and token-protected gate & override controls.
+2. **Phase 1 — Core Graph Engine, SQLite Store, Reducers, Native Isolation & CLI:**
+   - Implement XDG-keyed SQLite WAL store, Tarjan SCC validator, condition DSL, deterministic reducers, bounded cycle traversal, native `isolation_policy` (`compartment`, `reads_state`/`writes_state`, `disjoint_session_compartments`, `required_cut_sets`), checkpoints/rollback, opt-in `--allow-local-validators`, and `cli` subcommands with full `-race` test coverage.
+3. **Phase 2 — MCP Server (`go-sdk`) & Multi-Agent Local Hub:**
+   - Implement all 14 MCP tools + resources over stdio & Streamable HTTP via `github.com/modelcontextprotocol/go-sdk` (behind our internal transport interface) with kernel-level `isolation_policy` enforcement, lease sweeper, idempotency cache, auto-electing hub daemon, and multi-process contention tests.
+4. **Phase 3 — Embedded TypeScript Live Web Visualizer & HITL Controls:**
+   - Build compiled TypeScript frontend (`web/src/` -> `web/dist/` embedded via `//go:embed`), SSE streaming with `Last-Event-ID`, cyclic back-edge lane layout, collapsible compound subgraphs, node/state/event inspectors, and token-protected gate & override controls.
 5. **Phase 4 — Release Pipeline & Companion Skill (`exokomodo/skills`):**
    - Publish tagged cross-platform static binaries (`darwin/linux/windows`, `amd64/arm64`) with `checksums.txt` on GitHub Releases.
    - Land `skills/organon/SKILL.md`, `scripts/bootstrap.py`, `plugin.json` + `.claude-plugin/plugin.json` updates, and `tests/organon/` in `exokomodo/skills`.

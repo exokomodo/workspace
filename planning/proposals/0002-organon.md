@@ -1,6 +1,6 @@
 # Proposal 0002: Organon — AI Work-Graph Engine, MCP Server & Live Visualizer
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Target Form:** Library / Tooling & Local Web App (Single-Binary CLI + MCP Server + Embedded Live Web Visualizer + Companion Agent Skill)
 - **Affected Repos:** `exokomodo/organon` (new), `exokomodo/skills`, `exokomodo/workspace` (tracking & planning; consumed by sibling proposal [`0003-lysis`](./0003-lysis.md))
 - **Related Designs:** [`planning/designs/0002-organon.md`](../designs/0002-organon.md)
@@ -40,7 +40,7 @@ Inspired by Nhu Hoang's *"Graph Engineering for AI Agents: From Prompts and Loop
 - **Not a Hosted Cloud SaaS or Multi-Tenant Scheduler:** The tool runs locally on a developer's or agent's machine (loopback-only by default). Remote distributed clustering is out of scope for v1.
 - **Not an LLM Inference Runtime:** The engine orchestrates and persists *work state*, leases, reducers, and gates—it does **not** wrap LLM provider APIs or call models directly. External AI agents act as the workers over MCP/CLI.
 - **Not a Replacement for GitHub Issues:** Per-repo backlog tracking stays on GitHub Issues; the work graph tracks active execution topology, verification cycles, and fine-grained artifacts (and can link to/from GitHub Issue/PR URLs as node artifacts).
-- **Not an Unsandboxed Remote Code Execution Engine:** Automated validators are opt-in and locally scoped; by default, agents execute checks in their own sandboxed environment and submit structured verification attestations/diagnostics.
+- **Not an Unsandboxed Remote Code Execution Engine:** Verification is agent-attested by default (agents run checks in their own sandboxed environment and submit structured evidence/diagnostics), with an opt-in `--allow-local-validators` flag when deterministic engine-executed local shell/file checks are explicitly desired.
 
 ## High-Level Approach
 
@@ -56,18 +56,18 @@ Because the companion skill in `exokomodo/skills` **must guarantee instant, on-t
 | **Zero-CGO cross-platform SQLite** | Pure-Go `modernc.org/sqlite` compiles with `CGO_ENABLED=0` across macOS (arm64/amd64), Linux (arm64/amd64), and Windows (amd64). | Stdlib `sqlite3` is great, though SQLite extension/version parity varies across OS Python builds. |
 | **ExoKomodo template fit** | Supported by `exokomodo/templates` (`golang`) with `MIT-0`, `CODEOWNERS`, and CI. | Also supported (`python`), well-suited for lightweight helper scripts (e.g., skill `bootstrap.py`). |
 
-**Decision:** Build the core engine, MCP server, CLI, local hub daemon, and embedded web UI in **Go** (zero-CGO pure-Go SQLite + `//go:embed` static TypeScript/vanilla frontend assets). Use a zero-dependency **Python 3.11+ stdlib** bootstrap helper inside `exokomodo/skills/skills/organon/scripts/bootstrap.py` (matching existing `exokomodo/skills` conventions) so the companion skill works portably across macOS, Linux, and Windows to detect, install (`go install` or verified GitHub Release binary), and verify the Go executable on the spot.
+**Decision:** Build the core engine, MCP server (using the official `github.com/modelcontextprotocol/go-sdk` behind an internal transport interface), CLI, local hub daemon, and embedded web UI in **Go** (zero-CGO pure-Go SQLite + `//go:embed` prebuilt TypeScript static assets in `web/dist/`). Use a zero-dependency **Python 3.11+ stdlib** bootstrap helper inside `exokomodo/skills/skills/organon/scripts/bootstrap.py` (matching existing `exokomodo/skills` conventions) so the companion skill works portably across macOS, Linux, and Windows to detect, install (`go install` or verified GitHub Release binary), and verify the Go executable on the spot.
 
 ### Architecture Summary
 
 1. **Core Graph Engine & Persistent Store (Go + SQLite WAL):**
-   - Stores graphs, runs, nodes, edges (with `max_traversals` and `traversal_count`), attempts, artifacts, typed shared state with deterministic reducers, append-only event logs, and checkpoints in a local `.organon/state.db` file.
+   - Stores graphs, runs, nodes, edges (with `max_traversals` and `traversal_count`), attempts, artifacts, typed shared state with deterministic reducers, native clean-room `isolation_policy`, append-only event logs, and checkpoints in an XDG state directory keyed by repo hash (`$XDG_STATE_HOME/exokomodo/organon/<repo-hash>/state.db`, overridable via `--db` / `ORGANON_DB`) so Git working trees remain completely clean.
    - Enforces Tarjan SCC cycle-bound validation on submission and dynamic expansion (`graph_expand`).
 2. **Multi-Agent Shared Hub & MCP Surface:**
    - Exposes 14 structured MCP tools (`graph_submit`, `graph_patch`/`graph_expand`, `graph_status`, `graph_next_work`, `node_claim`, `node_heartbeat`, `node_progress`, `node_complete`, `node_fail`, `gate_request`, `gate_resolve`, `graph_checkpoint`, `graph_rollback`, `graph_events`) plus read-only MCP resources over **stdio** and **Streamable HTTP**.
    - Multiple concurrent stdio MCP agent processes coordinate safely over SQLite WAL (`BEGIN IMMEDIATE` lease CAS + fencing tokens) and attach to an auto-elected local hub daemon so all agents feed one unified live web UI without port collisions.
    - Every MCP tool has a **1:1 identical JSON CLI command** (`organon cli <tool>`) so an agent installing the skill mid-session can use the engine immediately without restarting its MCP host.
-3. **Embedded Live Web Visualizer (Static TS/SVG/Canvas via `embed.FS` + SSE):**
+3. **Embedded Live Web Visualizer (Compiled TypeScript SVG/Canvas via `embed.FS` + SSE):**
    - Renders forward DAG edges in a clean layered Sugiyama layout (grouping dynamically expanded subgraphs into collapsible compound containers) and routes cyclic back-edges along dedicated return lanes with explicit traversal badges (`2/3`).
    - Streams updates via SSE (`Last-Event-ID` backed by `events.seq`) and provides an interactive inspector (logs, attempts, artifacts, state diffs, event timeline) plus token-protected HITL gate approval/rejection and manual retry/override controls.
 4. **Companion Skill (`exokomodo/skills/skills/organon/`):**
@@ -79,9 +79,10 @@ Because the companion skill in `exokomodo/skills` **must guarantee instant, on-t
 
 See [`planning/designs/0002-organon.md`](../designs/0002-organon.md) for full data models, reducer semantics, MCP JSON schemas, layout architecture, companion skill specification, and verification plan.
 
-## Open Questions
+## Resolved Architecture Decisions
 
-1. **MCP SDK vs. In-House JSON-RPC 2.0 Framing:** Should we depend on the official MIT-licensed `github.com/modelcontextprotocol/go-sdk` for protocol parity, or implement a ~400-line stdlib-only MCP JSON-RPC 2.0 layer behind an internal transport interface to keep external Go dependencies to strictly 1 (`modernc.org/sqlite`)?
-2. **Default Database Location:** Should `.organon/state.db` default to the current Git repository root (auto-ignored via `.git/info/exclude` or `.gitignore` guidance) or an XDG user cache directory keyed by repo path hash (`$XDG_STATE_HOME/exokomodo/organon/<repo-hash>.db`) so working trees stay completely clean?
-3. **Opt-In Local Validator Execution:** Should v1 restrict the engine strictly to agent-attested verification results (safest default), or also ship an opt-in `--allow-local-validators` flag allowing the engine itself to execute declarative shell/file checks on `verification` nodes?
-4. **Frontend Build Pipeline:** Should the embedded web UI be authored in zero-build vanilla ES modules (zero Node.js even at dev/build time) or TypeScript compiled into committed/CI-built static assets in `web/dist/` (giving strong types matching Go JSON schemas while keeping runtime Node-free)?
+1. **MCP Transport Layer:** Use the official MIT-licensed `github.com/modelcontextprotocol/go-sdk` behind an internal transport interface (`internal/mcp`), tracking MCP spec updates (stdio + Streamable HTTP) cleanly while remaining easy to swap if needed.
+2. **Default Database & Hub State Path:** Store state outside Git working trees in an XDG state directory keyed by canonical repo/cwd hash (`$XDG_STATE_HOME/exokomodo/organon/<repo-hash>/state.db`, with `hub.json`, `hub.lock`, and `hub.sock` alongside it; overridable via `--db` or `ORGANON_DB`).
+3. **Local Validator Execution (v1):** Agent-attested verification by default + opt-in `--allow-local-validators` CLI/server flag to execute declared local shell/file checks when explicitly requested.
+4. **Embedded Web Visualizer Authoring:** Author the frontend in TypeScript (`web/src/`) compiled into prebuilt static assets (`web/dist/`) and embedded into the Go binary via `//go:embed` (zero Node.js at runtime).
+5. **Native Clean-Room Isolation (for `Lysis` & Clean-Room Consumers):** Ship `isolation_policy` (`compartment`, `reads_state`/`writes_state` slices, `disjoint_session_compartments`, and `required_cut_sets`) natively in **`organon` v1 MVP** (Phase 1 engine/store + Phase 2 MCP enforcement) for kernel-level clean-room guarantees from day one.

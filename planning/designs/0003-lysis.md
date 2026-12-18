@@ -1,6 +1,6 @@
 # Design 0003: Lysis — Architecture, Clean-Room Firewall & Work-Graph Blueprint
 
-- **Status:** Draft
+- **Status:** Ready for Implementation
 - **Proposal:** [`../proposals/0003-lysis.md`](../proposals/0003-lysis.md)
 - **Sibling Dependency:** [`0002-organon`](../proposals/0002-organon.md) ([Design](./0002-organon.md))
 - **Affected Repos:** `exokomodo/lysis` (new), `exokomodo/skills`, `exokomodo/templates`, `exokomodo/workspace`, `exokomodo/organon` (dependency)
@@ -76,17 +76,17 @@ flowchart TB
 
 ### 1.2 Approved Language Evaluation & Stack Decision
 
-Per ExoKomodo's approved workspace languages (**Go**, **Python**, **TypeScript**, **Rust**, **C**, and ExoKomodo's Scheme only inside `summa`), we evaluated **Python 3.11+** vs **Go** for implementing Lysis itself:
+Per ExoKomodo's approved workspace languages (**Go**, **Python**, **TypeScript**, **Rust**, **C**, and ExoKomodo's Scheme only inside `summa`), we evaluated **Go** vs **Python 3.11+** for implementing Lysis itself:
 
-| Criterion | Python 3.11+ (`exokomodo/templates/python/`) — **Recommended** | Go (`exokomodo/templates/golang/`) — Alternative |
+| Criterion | Go (`exokomodo/templates/golang/`) — **Selected** | Python 3.11+ (`exokomodo/templates/python/`) — Evaluated Alternative |
 | --- | --- | --- |
-| **On-the-spot installation alongside `Organon`** | Instant via `uvx` / `uv tool install` / `pipx` / stdlib `venv`; zero compilation step; matches `workspace/scripts/ws.py` and `skills/tests/av-ai` conventions. | Instant via `go install` or prebuilt GitHub release binaries; zero runtime dependency. |
-| **RE tool & analyzer ecosystem** | **Strong advantage.** Native libraries and first-party bridges for `r2pipe`, PyGhidra, `lief`, `pyelftools`, `pefile`, `macholib`, `capstone`, `mitmproxy`, Playwright, `tree-sitter`, `scapy`, and `pytest` differential harnesses. | Must shell out to Python scripts or external CLIs for most binary/web/bytecode RE adapters; adds IPC boilerplate. |
-| **Contamination scanner & schema tooling** | Fast implementation of MinHash/winnowing shingling, regex/AST hygiene checks, and JSON Schema validation with optional C-accelerated wheels (`datasketch`, `tree-sitter`) or pure-stdlib fallback. | Faster CPU-bound scanning for very large corpora; strong static typing for schema structs. |
-| **MCP interop with `Organon`** | Protocol-agnostic (MCP over stdio/Streamable HTTP **and** `Organon`'s 1:1 JSON CLI fallback). Complements `Organon`'s Go single-binary hub/visualizer cleanly. | Same MCP/CLI interoperability; shares Go toolchain with `Organon` if single-binary uniformity is prioritized over RE adapter ergonomics. |
-| **Plugin & adapter extensibility** | Entry-point plugins (`importlib.metadata`) plus language-agnostic JSON-over-stdio external adapters. | Subprocess JSON-over-stdio plugins only (Go native plugins are platform-fragile). |
+| **Toolchain & distribution uniformity** | **Strong advantage.** Standardizes all ExoKomodo agent tooling (`Organon` + `Lysis`) on single static binaries (`go install` + SHA-256 GitHub Releases, zero PyPI/PEP 668/venv friction). | Introduces `uvx`/`pipx`/PEP 668 virtualenv management alongside `Organon`'s Go binary. |
+| **RE tool & analyzer ecosystem** | Native stdlib binary/network inspection (`debug/elf`, `debug/pe`, `debug/macho`, `net/http`) in the core binary, plus a clean JSON-over-stdio subprocess adapter protocol (`lysis-adapter.v1`) for external RE suites (Ghidra, radare2, Playwright, mitmproxy, Python/Node helper scripts). | Native bindings (`r2pipe`, `lief`, `mitmproxy`, Playwright) run in-process, though heavy RE tools still require external binaries/browsers. |
+| **Contamination scanner & Oracle Proxy** | High-throughput concurrent scanning (Winnowing/MinHash + regex/AST rules), strong static typing for schemas, and native process/sandbox supervision inside `lysis oracle-serve`. | Expressive prototyping, slower CPU-bound corpus scanning and higher subprocess startup overhead. |
+| **MCP interop with `Organon`** | Uses the same official Go MCP SDK (`github.com/modelcontextprotocol/go-sdk`) as `Organon`, plus consumes `Organon` over stdio/Streamable HTTP MCP or `organon cli`. | Protocol-agnostic over MCP/CLI, but duplicates SDK/tooling stack across languages. |
+| **Plugin & adapter extensibility** | Language-agnostic JSON-over-stdio subprocess adapters (`lysis-adapter.v1`)—can be authored in Go, Python, Rust, or TypeScript without linking constraints. | `importlib.metadata` entry points plus subprocess plugins. |
 
-**Decision:** Implement Lysis in **Python 3.11+** scaffolded from `exokomodo/templates/python/`, structured with a **lean core package** (minimal dependencies: CLI, blueprint compiler, contamination scanner, issue store, oracle proxy, MCP helper) and **optional adapter extras** (`[binary]`, `[web]`, `[network]`, `[ast]`, `[all]`) so agents can bootstrap the core on the spot in seconds via `uvx` or `pipx` without installing heavy RE suites until needed.
+**Decision:** Implement Lysis in **Go (`exokomodo/templates/golang/`)** as a **single static binary** paired with **JSON-over-stdio subprocess RE adapters (`lysis-adapter.v1`)**. This keeps `Lysis` and `Organon` unified on identical single-binary distribution and instant on-the-spot installation (`go install` -> SHA-256 Release tarball via a zero-dep Python 3.11+ stdlib `bootstrap.py` in `exokomodo/skills`), while letting optional external RE suites run cleanly as subprocess plugins without bloating the core binary.
 
 **Target Scaffolding Languages (Stage 3):** Regardless of the toolkit's own language, Stage 3 scaffolds new target repositories using `exokomodo/templates` across the five approved template languages:
 - `c` (`exokomodo/templates/c/`)
@@ -112,7 +112,7 @@ Every Lysis run declares an immutable `mode` at initialization (recorded in the 
 | **Intended targets** | Proprietary desktop/web/CLI apps, closed protocols, undocumented formats, third-party software being cleanly re-implemented under `MIT-0`. | First-party ExoKomodo legacy code, already-public-domain/permissive codebases being ported, or read-only analysis/documentation runs not producing `MIT-0` clones. |
 | **Room A / Room B separation** | **Mandatory.** Separate directories, separate worker session IDs, zero shared transcripts. | Optional (single workspace permitted; taint checks still logged as advisory). |
 | **Contamination Scanner** | **Blocking.** Must pass with zero `ERROR` findings before promotion to Room B. | Advisory warning report only. |
-| **Human Legal Hygiene Gate** | **Mandatory** (`gate` node before Room B unlocks; configurable CI override only for synthetic benchmarks). | Skipped by default (configurable). |
+| **Human Legal Hygiene Gate** | **Mandatory** (`gate` node before Room B unlocks; opt-in `--auto-approve-clean-audit` allowed strictly for synthetic CI benchmarks when Contamination Scanner reports 0 `ERROR`s). | Skipped by default (configurable). |
 | **Differential Verification** | **Black-Box Oracle Proxy only.** Room B never reads target files or target stack traces. | Direct local invocation of target permitted. |
 | **Audit Ledger** | Hash-chained `provenance-audit.v1.jsonl` shipped in target repo `docs/clean-room-audit/`. | Lightweight run log only; repo metadata explicitly notes `non-clean-room-port`. |
 
@@ -159,7 +159,7 @@ If any `ERROR` finding is detected, `firewall_audit` fails and routes via `on_fa
 
 In Stage 5, Room B needs to verify behavioral parity against the target software without ever inspecting the target's binaries, scripts, or Room A captures. Lysis solves this with an isolated **Black-Box Oracle Proxy** (`lysis oracle-serve`):
 
-- Runs as a separate deterministic non-LLM service with read/exec access to `room-a/target/` (preferably inside a restricted container/sandbox) and exposes a narrow localhost Unix-socket or HTTP endpoint (`POST /v1/oracle/run-case`) to Room B verification nodes.
+- Runs natively from the Go binary (`lysis oracle-serve`) as a separate deterministic non-LLM service with read/exec access to `room-a/target/` (preferably inside a restricted container/sandbox) and exposes a narrow localhost Unix-socket or HTTP endpoint (`POST /v1/oracle/run-case`) to Room B verification nodes.
 - **Request:** `{ "test_id": "CONF-0042", "candidate_endpoint_or_cmd": "...", "inputs": { ... } }` (or pre-registered test case ID from `conformance-manifest.v1.json`).
 - **Behavior:** Executes the pre-registered black-box test against both the sandboxed target (or replays pre-recorded golden fixtures) and the Room B candidate implementation, applies the manifest's canonical normalizers (timestamps, temp paths, random UUIDs, floating-point tolerances, DOM accessibility-tree projection), and computes a structured diff.
 - **Response Scrubbing:** Returns ONLY `{ "passed": bool, "diff_summary": [...], "normalized_expected": ..., "normalized_actual": ..., "metrics": {...} }`. Any target stderr containing internal file paths, symbol names, or stack traces is stripped/redacted to an opaque error class (`TARGET_NONZERO_EXIT(code=2)`) so target internals can never leak through oracle diagnostics.
@@ -180,10 +180,9 @@ How does `Organon` prevent context contamination between Room A and Room B? Enfo
    - A tainted `worker_session_id` is **hard-rejected** from claiming any `room_b` node (`ERR_CLEAN_ROOM_TAINT_VIOLATION`). Room B work MUST be claimed by fresh agent sessions spun up with zero Room A conversation history.
 3. **Mandatory Firewall Cut-Set Topology Invariant:**
    - At `graph_submit`, `graph_patch`, and `graph_expand`, graph validation checks that in `clean-room` mode, **every directed path from any `room_a` node to any `room_b` node passes through a `firewall` cut-set** (`firewall_audit` `verification` node + `firewall_signoff` `gate` node). Any graph submission or dynamic patch attempting to add a direct edge from `room_a` to `room_b` is rejected.
-4. **Native `Organon` Primitives vs Lysis Policy Guardrails:**
+4. **Native `Organon` Kernel Enforcement + Lysis Workspace Isolation:**
    - **Core workflow substrate:** Typed shared state + reducers, node kinds (`verification`, `gate`, `fanout`, `join`, `subgraph`), bounded `on_fail` cycles, `graph_checkpoint`/`graph_rollback`, artifact references, and `graph_events` audit stream.
-   - **Native isolation extension (specified in [`Design 0002`](./0002-organon.md)):** Optional first-class `node.compartment`, `node.reads_state` / `node.writes_state` projection filters, and `graph.isolation_policy` (`disjoint_session_compartments`, `required_cut_sets`) enforce these invariants directly at kernel level inside `Organon`.
-   - **Day-1 fallback in Lysis (if built ahead of `Organon`'s isolation module):** Lysis's `lysis mcp` proxy wraps `Organon`'s MCP server for Room A/Room B workers, enforcing compartment filtering, session taint tracking, state-slice redaction, and cut-set checks on `graph_submit`/`graph_expand`/`node_claim` before forwarding to `Organon`, backed by OS-level filesystem permissions (`room-a/` vs `room-b/`).
+   - **Native isolation in `Organon` v1 MVP (per [`Design 0002`](./0002-organon.md)):** First-class `node.compartment`, `node.reads_state` / `node.writes_state` projection filters, and `graph.isolation_policy` (`disjoint_session_compartments`, `required_cut_sets`) are enforced directly by `Organon` from v1 MVP—requiring no temporary MCP proxy layer in Lysis—and pair with Lysis's OS-level directory isolation (`room-a/` `chmod 0700` vs `room-b/`).
 
 ---
 
@@ -331,20 +330,20 @@ flowchart LR
   - `reduce_ambiguities`: Collects contradictions (e.g., static analysis found an undocumented flag never observed dynamically) and open edge cases.
 - **`resolve_ambiguities` (`task`, conditional):** Fires if `len(ambiguities) > 0` (`max_traversals: 2`). Runs targeted black-box experiments to resolve discrepancies, then loops back to `analysis_join`.
 - **Firewall Cut-Set (`firewall_sanitize` -> `firewall_audit` -> `firewall_signoff`):**
-  - Strips Room A paths/tool output, normalizes identifiers, runs the 5-stage Contamination Scanner (`max_traversals: 3`), and pauses at `firewall_signoff` (`gate_request`) in `Organon`'s web visualizer.
+  - Strips Room A paths/tool output, normalizes identifiers, runs the 5-stage Contamination Scanner (`max_traversals: 3`), and pauses at `firewall_signoff` (`gate_request`) in `Organon`'s web visualizer (unless `--auto-approve-clean-audit` is explicitly set for a synthetic CI benchmark run with `0` scanner `ERROR` findings).
   - On `gate_resolve(approved=true)`, promotes verified SHA-256 artifacts into `room-b/specs/`, writes `state.room_b_clean.promoted_spec_manifest`, appends a signed entry to `provenance-audit.v1.jsonl`, and snapshots `graph_checkpoint("cp_stage2_clean_spec")`.
 
 #### Stage 3: Human-in-the-Loop Architecture Gate & Project Scaffolding (`room_b`)
 - **`propose_architecture` (`task`):** A fresh Room B architect agent reads ONLY `room-b/specs/` and drafts:
   - Feature parity matrix classifying every feature as `must-have`, `should-have`, `drop`, or `improve` (e.g., dropping telemetry/DRM/account-wall features while adding self-hosted ergonomics).
   - Target stack recommendation from approved ExoKomodo templates (`c`, `golang`, `python`, `rust`, `typescript`, or in-tree `summa` Scheme).
-  - High-level module decomposition and CUJ/OpenSpec mapping.
-- **`architecture_gate` (`gate`):** Surfaced in `Organon`'s web visualizer. Human edits/approves parity decisions, final repository name, target language, and `sync_github_issues: bool`. Rejecting with feedback loops via `on_fail` (`max_traversals: 3`) back to `propose_architecture`.
+  - High-level module decomposition and, for UI/web targets, **default `cuj-design`-compatible layout** (`cuj/<slug>/cuj.md` + `spec.md`, strictly without Git submodules).
+- **`architecture_gate` (`gate`):** Surfaced in `Organon`'s web visualizer. Human edits/approves parity decisions, final repository name, target language, and opt-in `sync_github_issues: bool` (defaults to `false`). Rejecting with feedback loops via `on_fail` (`max_traversals: 3`) back to `propose_architecture`.
 - **`scaffold_project` (`task`):** Executes `exokomodo/templates`:
   ```sh
   make -C <templates_path> new LANG=<c|golang|python|rust|typescript> NAME=<target_name> DEST=<run-dir>/room-b/target-repo
   ```
-  Then initializes a fresh Git repository (`git init -b main`), validates `MIT-0` (`Copyright 2026 ExoKomodo`), `.github/CODEOWNERS` (`* @exokomodo/admins`), adds `CC0-1.0` headers for `docs/` and `specs/`, copies sanitized planning docs + `cuj/` journeys (no Git submodules, honoring ADR 0001), wires the language-appropriate conformance test runner harness, and creates an initial signed commit (`git commit -s`).
+  Then initializes a fresh Git repository (`git init -b main`), validates `MIT-0` (`Copyright 2026 ExoKomodo`), `.github/CODEOWNERS` (`* @exokomodo/admins`), adds `CC0-1.0` headers for `docs/` and `specs/`, copies sanitized planning docs + default `cuj-design`-compatible `cuj/<slug>/cuj.md` + `spec.md` journeys for UI/web targets (no Git submodules, honoring ADR 0001), wires the language-appropriate conformance test runner harness, and creates an initial signed commit (`git commit -s`).
 - **`scaffold_verify` (`verification`):** Runs the template's native build, lint, format, and smoke test commands (`make check` / `pytest` / `cargo test` / `go test` / `bazel test` / `npm test`). `on_fail` -> `scaffold_project` (`max_traversals: 2`).
 - **Checkpoint:** `graph_checkpoint("cp_stage3_scaffolded")`.
 
@@ -353,7 +352,7 @@ flowchart LR
   - Enforces bounded issue granularity (each issue targets 1–3 cohesive modules and 1–N linked conformance tests).
   - Assigns `owned_paths[]` globs per issue so parallel workers on independent graph branches avoid merge conflicts.
 - **`validate_issue_plan` (`verification`):** Deterministic validator checking: (a) issue dependency DAG is acyclic, (b) 100% of `must-have` features and `required` conformance tests are assigned to at least one issue, (c) no two parallel-eligible issues claim overlapping write paths without an explicit `depends_on` edge. `on_fail` -> `compile_issues` (`max_traversals: 2`).
-- **`sync_github_issues` (`task`, conditional):** If enabled at Stage 3's gate, creates/updates issues on the target repository's GitHub issue board (linking back to `room-b/specs/` and `workspace/planning/`), storing `github_issue_number` in each local `issue.v1.json`.
+- **`sync_github_issues` (`task`, conditional):** Disabled by default (`room-b/issues/` is the local canonical backlog); when opted in via `sync_github_issues: true` at Stage 3's gate, creates/updates issues on the target repository's GitHub issue board (linking back to `room-b/specs/` and `workspace/planning/`), storing `github_issue_number` in each local `issue.v1.json`.
 - **`expand_execution_graph` (`task`):** Invokes `Organon`'s **`graph_expand`** MCP tool to materialize all per-issue `subgraph` nodes, inter-issue `depends_on` edges, `integration_join`, `full_conformance_verify`, `clean_room_and_license_audit`, and `release_gate`.
 - **Checkpoint:** `graph_checkpoint("cp_stage4_expanded")`.
 
@@ -677,74 +676,82 @@ Append-only, hash-chained audit ledger (`entry_sha256 = sha256(prev_sha256 + can
 
 ### 4.2 Pluggable Analyzer Adapter Contract
 
-All target types share a single Stage 2 pipeline through the `AnalyzerAdapter` interface (implemented either as in-process Python entry points or language-agnostic JSON-over-stdio subprocess plugins):
+All target types share a single Stage 2 pipeline through Go's `AnalyzerAdapter` interface—implemented either natively inside Lysis or via a versioned **JSON-over-stdio subprocess plugin protocol (`lysis-adapter.v1`)** so external RE tools (Python/Node/shell/binary) plug in seamlessly:
 
-```python
-class AnalyzerAdapter(Protocol):
-    name: str                                    # e.g. "binary-static", "web-cuj-playwright"
-    supported_target_kinds: tuple[str, ...]      # e.g. ("native_binary", "bytecode_vm")
-
-    def probe_capabilities(self) -> AdapterCapabilities:
-        """Detect optional external binaries (ghidra, r2, playwright, mitmproxy) and report active features."""
-
-    def discover(self, target: TargetRef, workdir: Path) -> SurfaceFragment:
-        """Stage 1 surface inventory contribution."""
-
-    def analyze(self, target: TargetRef, surfaces: SurfaceInventory, workdir: Path) -> AnalysisFragment:
-        """Stage 2 deep inspection returning normalized features, schemas, state machines, and golden fixtures."""
+```go
+// AnalyzerAdapter executes Stage 1 surface discovery and Stage 2 deep analysis
+// in-process (Go native baseline) or over lysis-adapter.v1 JSON-over-stdio subprocesses.
+type AnalyzerAdapter interface {
+    Name() string
+    SupportedTargetKinds() []TargetKind
+    ProbeCapabilities(ctx context.Context) (AdapterCapabilities, error)
+    Discover(ctx context.Context, target TargetRef, workdir string) (SurfaceFragment, error)
+    Analyze(ctx context.Context, target TargetRef, surfaces SurfaceInventory, workdir string) (AnalysisFragment, error)
+}
 ```
+
+External `lysis-adapter.v1` subprocess plugins accept one JSON request line on `stdin` (`{"protocol":"lysis-adapter.v1","op":"probe"|"discover"|"analyze",...}`) and emit one structured JSON response line on `stdout`.
 
 **Built-In Adapter Catalog & Graceful Degradation:**
 
-| Adapter | Target Kinds | Zero-Heavy-Tool Baseline | Enhanced External Tools (Auto-Detected) |
+| Adapter | Target Kinds | Zero-External-Tool Go Baseline | Enhanced Subprocess Adapters (`lysis-adapter.v1`, Auto-Detected) |
 | --- | --- | --- | --- |
 | `cli-probe` | `cli_tui` | `--help`/`-h`/man-page parser, subcommand tree crawler, deterministic flag/stdin/exit-code matrix | `expect`/PTY driver for interactive TUIs |
-| `binary-static` | `native_binary` | ELF/PE/Mach-O header, imports/exports, sections, strings (`lief`/`pyelftools`/stdlib) | Ghidra Headless (`analyzeHeadless`), `radare2`/`rizin` (`r2pipe`), `objdump`/`nm` |
-| `bytecode-bundle` | `bytecode_vm` | Python `.pyc`/wheel disassembler, JS/TS bundle + source-map AST (`tree-sitter`), Wasm section inspector | `wasm-tools`, `javap`/`cfr` (JVM), `ilspycmd` (.NET) |
-| `web-cuj-playwright` | `web_app_api`, `desktop_gui` | HTTP/OpenAPI/GraphQL schema probe & route discovery | Playwright Chromium/WebKit crawler, Accessibility Tree & DOM state-transition capture, HAR recording |
-| `protocol-net` | `file_format_protocol`, `web_app_api` | Socket/HTTP probe, JSON/XML/header/frame structure inference | `mitmproxy`, `tshark`/PCAP parser, `scapy` |
-| `format-corpus` | `file_format_protocol` | Magic bytes, TLV/chunk/delimiter grammar inference, SQLite/protobuf/msgpack/TOML/YAML schema inference | Differential mutation fuzzer against oracle |
+| `binary-static` | `native_binary` | Go stdlib `debug/elf`, `debug/pe`, `debug/macho` headers, imports/exports, sections, strings | Ghidra Headless (`analyzeHeadless`), `radare2`/`rizin`, `objdump`/`nm` |
+| `bytecode-bundle` | `bytecode_vm` | Zip/wheel/JAR/Wasm header & section scanner, source-map locator (`archive/zip`, stdlib) | `wasm-tools`, `javap`/`cfr` (JVM), `ilspycmd` (.NET), `tree-sitter` JS/Python AST adapter |
+| `web-cuj-playwright` | `web_app_api`, `desktop_gui` | Native `net/http` OpenAPI/GraphQL/route & form crawler | Playwright Chromium/WebKit subprocess adapter (Accessibility Tree, DOM transitions, HAR) |
+| `protocol-net` | `file_format_protocol`, `web_app_api` | Go `net`/HTTP/WebSocket probe, JSON/XML/header/frame structure inference | `mitmproxy`, `tshark`/PCAP parser |
+| `format-corpus` | `file_format_protocol` | Magic bytes, TLV/chunk/delimiter grammar inference, JSON/TOML/YAML/SQLite schema inference | Differential mutation fuzzer against `lysis oracle-serve` |
 
 ### 4.3 Packaging, CLI, Optional MCP Helpers & `exokomodo/skills` Companion Skill
 
 #### New Repository Structure (`exokomodo/lysis`)
-Scaffolded from `exokomodo/templates/python/` (`MIT-0`, `Copyright 2026 ExoKomodo`, `.github/CODEOWNERS` -> `* @exokomodo/admins`):
+Scaffolded from `exokomodo/templates/golang/` (`MIT-0`, `Copyright 2026 ExoKomodo`, `.github/CODEOWNERS` -> `* @exokomodo/admins`):
 
 ```text
 lysis/
+├── .github/
+│   ├── CODEOWNERS                 # * @exokomodo/admins
+│   └── workflows/
+│       ├── ci.yml                 # go test -race, vet, cross-compile check
+│       └── release.yml            # tagged static binaries + checksums.txt
 ├── LICENSE                        # MIT-0 (Copyright 2026 ExoKomodo)
-├── .github/CODEOWNERS             # * @exokomodo/admins
-├── pyproject.toml                 # Lean core + optional extras [binary,web,network,ast,all]
-├── src/lysis/
-│   ├── cli.py                     # CLI: init, run, analyze, audit, scaffold, compile-issues, verify, oracle-serve, mcp
+├── go.mod                         # Module github.com/exokomodo/lysis
+├── go.sum
+├── Makefile
+├── cmd/lysis/
+│   └── main.go                    # CLI: init, run, analyze, audit, scaffold, compile-issues, verify, oracle-serve, mcp
+├── internal/
 │   ├── blueprints/                # Organon blueprint & graph_expand generators
-│   ├── adapters/                  # Pluggable AnalyzerAdapter registry + built-in adapters
-│   ├── firewall/                  # Sanitizer, Contamination Scanner, Provenance hash-chain ledger
+│   ├── adapters/                  # AnalyzerAdapter registry, built-in Go adapters, lysis-adapter.v1 subprocess runner
+│   ├── firewall/                  # Sanitizer, 5-stage Contamination Scanner, Provenance hash-chain ledger
 │   ├── oracle/                    # Isolated Black-Box Oracle Proxy & differential normalizers
 │   ├── compiler/                  # Spec-to-Issue compiler & optional GitHub Issues sync
-│   ├── scaffolder/                # Wrapper over exokomodo/templates `make new` + compliance checks
-│   ├── schemas/                   # Versioned JSON Schemas (v1) — CC0-1.0
-│   └── mcp_server.py              # Optional thin MCP helper server + Day-1 compartment policy proxy
+│   ├── scaffolder/                # Wrapper over exokomodo/templates `make new` + CUJ layout + compliance checks
+│   ├── schemas/                   # //go:embed Versioned JSON Schemas (v1) — CC0-1.0
+│   └── mcp/                       # Optional thin helper MCP server (github.com/modelcontextprotocol/go-sdk)
+├── adapters/                      # Optional external lysis-adapter.v1 helper scripts (Playwright, Ghidra/r2, mitmproxy)
 ├── benchmarks/                    # Synthetic canary-planted targets + clean-room red-team fixtures
-└── tests/                         # Unit, contamination red-team, and Organon integration tests
+├── docs/                          # CC0-1.0 documentation & protocol specs
+└── tests/                         # Integration & contamination red-team suites
 ```
 
 #### Thin MCP Helpers (`lysis mcp`)
-Lysis's optional MCP server strictly complements (never duplicates) `Organon`:
-- `lysis_adapter_probe` — lists available analyzers and detected local RE tools.
+Lysis's optional MCP helper server (built with `github.com/modelcontextprotocol/go-sdk` matching `Organon`) strictly complements (never duplicates) `Organon`:
+- `lysis_adapter_probe` — lists available built-in and `lysis-adapter.v1` external RE tools.
 - `lysis_contamination_scan` — runs the 5-stage firewall scan and returns structured findings.
 - `lysis_oracle_diff` — invokes the Black-Box Oracle Proxy for one or more `CONF-*` test IDs.
-- `lysis_scaffold_target` — invokes `exokomodo/templates` and verifies `MIT-0`/`CC0-1.0`/`CODEOWNERS` hygiene.
+- `lysis_scaffold_target` — invokes `exokomodo/templates`, generates default `cuj-design` layouts for UI/web targets, and verifies `MIT-0`/`CC0-1.0`/`CODEOWNERS` hygiene.
 - `lysis_issue_query` — reads/updates local `room-b/issues/` status and optional GitHub sync links.
 
 #### Companion Skill in `exokomodo/skills`
-A new skill directory `skills/lysis/` is registered in `exokomodo/skills/plugin.json` and `.claude-plugin/plugin.json` (installable via `npx skills add https://github.com/exokomodo/skills -s lysis -g`):
+A new skill directory `skills/lysis/` (with `SKILL.md` + zero-dependency Python 3.11+ stdlib `scripts/bootstrap.py`) is registered in `exokomodo/skills/plugin.json` and `.claude-plugin/plugin.json` (installable via `npx skills add https://github.com/exokomodo/skills -s lysis -g`):
 - **Composes with `Organon`'s skill (`skills/organon/`):**
   1. Verifies/bootstraps `Organon` (using its `bootstrap.py` / MCP server + 1:1 JSON CLI fallback for mid-session installs) and prints its live web visualizer URL.
-  2. Bootstraps Lysis on the spot via `uvx` / `pipx` / stdlib `venv` (no pre-installation required).
+  2. Bootstraps the `lysis` single binary on the spot using the exact same 3-tier resolution chain (`go install github.com/exokomodo/lysis/cmd/lysis@<PINNED_TAG_OR_LATEST>` -> SHA-256-verified GitHub Release binary -> local workspace checkout build).
   3. Guides the coordinator agent through submitting the Stage 1–4 blueprint via `graph_submit`.
   4. **Enforces clean-room agent hygiene at the coordinator level:** Explicitly instructs the coordinator to spawn *separate, fresh* subagent/worker sessions for Room A vs Room B—never pasting Room A raw captures or decompiled output into the coordinator or Room B prompt.
-  5. Guides human check-ins at `firewall_signoff`, `architecture_gate`, and `release_gate` in `Organon`'s visualizer, and optionally bridges Stage 3 UI journeys with `exokomodo/skills`'s existing `cuj-design` conventions.
+  5. Guides human check-ins at `firewall_signoff`, `architecture_gate`, and `release_gate` in `Organon`'s visualizer, and generates `cuj-design`-compatible `cuj/<slug>/` specs by default for UI/web targets.
 
 ---
 
@@ -783,18 +790,18 @@ To verify the toolkit end-to-end across target classes before using it on larger
 
 | Milestone | Scope & Deliverables | Exit Criteria |
 | --- | --- | --- |
-| **M0: Repo & Contracts** | Scaffold `exokomodo/lysis` via `exokomodo/templates/python/`; register in `workspace.toml`; lock `v1` JSON Schemas and `Organon` compartment interface. | `make check` and `ws.py validate --mode remote` pass; schema & blueprint contract tests green. |
-| **M1: Firewall, Oracle Proxy & Tier 0 Benchmark** | Implement Room A/B workspace isolation, 5-stage Contamination Scanner, hash-chained `provenance-audit.v1.jsonl`, Black-Box Oracle Proxy, and `lysis-bench-kv` synthetic benchmark. | 100% of red-team contamination & taint-isolation tests pass. |
-| **M2: `Organon` Blueprint Compiler & Stages 1–4 Pipeline** | Implement `cli-probe` + `format-corpus` adapters, Stage 2 state reducers, `exokomodo/templates` scaffolder (all 5 approved languages), Spec-to-Issue compiler, and `graph_expand` emitter. | End-to-end Tier 0 dry-run through Stage 4 expands valid Stage 5 subgraphs in `Organon` live web visualizer. |
-| **M3: Stage 5 Autonomous Workers & Tier 1 Dogfooding** | Wire full Room B worker execution loop, differential verification retries, `lysis mcp` helper server, and companion skill in `exokomodo/skills`. Run full clean-room re-implementation of Tier 0 and Tier 1 CLI targets. | Unattended Tier 0 + Tier 1 builds pass 100% conformance, zero contamination, and full ExoKomodo compliance. |
-| **M4: Binary, Bytecode & Web/CUJ Adapters (Tier 2–3)** | Ship `binary-static` (LIEF + Ghidra/r2 bridge), `bytecode-bundle`, `web-cuj-playwright`, and `protocol-net` adapters; add optional Stage 4 GitHub Issues sync and `cuj-design` output bridge. | Tier 2 web app and Tier 3 stripped binary benchmarks pass differential & CUJ parity gates. |
+| **M0: Repo & Contracts** | Scaffold `exokomodo/lysis` via `exokomodo/templates/golang/`; register in `workspace.toml`; lock `v1` JSON Schemas, `lysis-adapter.v1` subprocess contract, and `Organon` v1 MVP compartment interface. | `make check` and `ws.py validate --mode remote` pass; schema & blueprint contract tests green. |
+| **M1: Firewall, Oracle Proxy & Tier 0 Benchmark** | Implement Room A/B workspace isolation, 5-stage Contamination Scanner, hash-chained `provenance-audit.v1.jsonl`, Go Black-Box Oracle Proxy, and `lysis-bench-kv` synthetic benchmark (with `--auto-approve-clean-audit` CI test mode). | 100% of red-team contamination & taint-isolation tests pass. |
+| **M2: `Organon` Blueprint Compiler & Stages 1–4 Pipeline** | Implement `cli-probe` + `format-corpus` Go adapters, Stage 2 state reducers, `exokomodo/templates` scaffolder (all 5 approved languages + default `cuj-design` UI layout), local Spec-to-Issue compiler, and `graph_expand` emitter. | End-to-end Tier 0 dry-run through Stage 4 expands valid Stage 5 subgraphs in `Organon` live web visualizer. |
+| **M3: Stage 5 Autonomous Workers & Tier 1 Dogfooding** | Wire full Room B worker execution loop, differential verification retries, `lysis mcp` helper server (`go-sdk`), and companion skill (`skills/lysis/`) in `exokomodo/skills`. Run full clean-room re-implementation of Tier 0 and Tier 1 CLI targets. | Unattended Tier 0 + Tier 1 builds pass 100% conformance, zero contamination, and full ExoKomodo compliance. |
+| **M4: Binary, Bytecode & Web/CUJ Adapters (Tier 2–3)** | Ship `lysis-adapter.v1` subprocess bridges for `binary-static` (Ghidra/r2), `bytecode-bundle`, `web-cuj-playwright`, and `protocol-net`; add opt-in Stage 4 GitHub Issues sync. | Tier 2 web app and Tier 3 stripped binary benchmarks pass differential & CUJ parity gates. |
 | **M5: Hardening & Org Adoption** | Performance tuning for large corpora, ADR documenting final clean-room policy (`planning/decisions/`), and first production ExoKomodo SaaS/app clean-room re-implementation. | Published `v0.1.0` release, updated `planning/ROADMAP.md`, and documented dogfooding case study. |
 
 ### 5.4 Cross-Repo Tracking Issues (To File Upon Proposal Acceptance)
 
 Once Proposal 0003 is accepted, execution issues will be filed on each target repository's own GitHub issue board (linking back here):
 
-- **`exokomodo/lysis`:** Repo bootstrap, `v1` schemas, Contamination Scanner & Provenance Audit Log, Black-Box Oracle Proxy, `Organon` Blueprint Compiler & `graph_expand` driver, Spec-to-Issue Compiler, `exokomodo/templates` Scaffolder, Analyzer Adapters (`cli-probe`, `format-corpus`, `binary-static`, `bytecode-bundle`, `web-cuj-playwright`, `protocol-net`), and Tier 0–3 benchmark suite.
-- **`exokomodo/skills`:** Add companion Lysis skill (`skills/lysis/SKILL.md`), register in `plugin.json` and `.claude-plugin/plugin.json`, document composition with `organon` skill and `cuj-design`, and add manifest/smoke tests.
-- **`exokomodo/organon`:** Coordinate native `compartment` / `reads_state` / `tainted_sessions` / firewall cut-set validation support (with Lysis's `lysis mcp` policy wrapper covering Day 1).
+- **`exokomodo/lysis`:** Go repo bootstrap, `v1` schemas, 5-stage Contamination Scanner & Provenance Audit Log, Black-Box Oracle Proxy, `Organon` Blueprint Compiler & `graph_expand` driver, Spec-to-Issue Compiler, `exokomodo/templates` Scaffolder (with default `cuj-design` UI layout), built-in Go + `lysis-adapter.v1` subprocess adapters, `lysis mcp`, and Tier 0–3 benchmark suite.
+- **`exokomodo/skills`:** Add companion Lysis skill (`skills/lysis/SKILL.md` + `scripts/bootstrap.py`), register in `plugin.json` and `.claude-plugin/plugin.json`, document composition with `organon` and `cuj-design`, and add manifest/smoke tests.
+- **`exokomodo/organon`:** Ship native `isolation_policy` (`compartment`, `reads_state`/`writes_state`, `disjoint_session_compartments`, `required_cut_sets`) in `Organon` v1 MVP so Lysis enforces clean-room isolation natively without an MCP wrapper proxy.
 - **`exokomodo/workspace`:** Register new repo via `python3 scripts/ws.py add lysis --sync`, update `planning/ROADMAP.md`, and record clean-room governance ADR if promoted org-wide.
