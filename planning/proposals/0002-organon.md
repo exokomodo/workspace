@@ -4,7 +4,9 @@
 - **Target Form:** Library / Tooling & Local Web App (Single-Binary CLI + MCP Server + Embedded Live Web Visualizer + Companion Agent Skill)
 - **Affected Repos:** `exokomodo/organon` (new), `exokomodo/skills`, `exokomodo/workspace` (tracking & planning; consumed by sibling proposal [`0003-lysis`](./0003-lysis.md))
 - **Related Designs:** [`planning/designs/0002-organon.md`](../designs/0002-organon.md)
-- **Related Issues:** (link per-repo GitHub issues once accepted and repository is scaffolded)
+- **Related Issues:**
+  - `exokomodo/organon`: [#1](https://github.com/exokomodo/organon/issues/1) (Phase 1), [#2](https://github.com/exokomodo/organon/issues/2) (Phase 2), [#3](https://github.com/exokomodo/organon/issues/3) (Phase 3), [#4](https://github.com/exokomodo/organon/issues/4) (Phase 4), [#5](https://github.com/exokomodo/organon/issues/5) (Phase 5)
+  - `exokomodo/skills`: [#1](https://github.com/exokomodo/skills/issues/1) (companion skill)
 
 ## Problem & SaaS / Tool Replaced
 

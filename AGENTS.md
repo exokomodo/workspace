@@ -26,6 +26,7 @@ This workspace intentionally **does not use Git submodules** (which drift out of
 | `arcade` | `code` (`MIT-0`) | Playable games showcase (`rogue-type`, `komodo-demo`) |
 | `clython` | `code` (`MIT-0`) | Python 3.12 interpreter implemented in Common Lisp |
 | `exokomodo.com` | `code` (`MIT-0`) | Web app (`.NET 10` Blazor WebAssembly + C# P5 wrapper) |
+| `organon` | `code` (`MIT-0`) | Local-first AI work-graph engine, MCP server, and live web visualizer |
 | `rhema` | `code` (`MIT-0`) | Zero-Quicklisp Common Lisp Datalog, rollback store, DRON, Obsidian, MCP |
 | `skills` | `code` (`MIT-0`) | Reusable AI agent skills and plugins (`cuj-design`, `av-ai`, `ralph`) |
 | `spigot` | `code` (`MIT-0`) | Self-hosted RSS manager & publisher web app |
@@ -51,6 +52,8 @@ Every non-archived repository in `github.com/exokomodo` must comply with these r
    - Any new non-archived repo in `github.com/exokomodo` must be tracked in `workspace.toml` (add via `python3 scripts/ws.py add <name>`).
 6. **Vendored Third-Party Exceptions:**
    - Never overwrite upstream third-party licenses in explicitly excluded subpaths (`ignored_paths` in `workspace.toml`, e.g., `clython/tests/conformance`, `exokomodo.com/src/Client/wwwroot/css/open-iconic`, `spigot/public/vendor`).
+7. **Approved Workspace Languages ([ADR 0002](./planning/decisions/0002-approved-workspace-languages.md)):**
+   - New projects and tooling MUST use one of **Go**, **Python**, **TypeScript**, **Rust**, **C**, or ExoKomodo's own **Scheme** (only inside `summa`), with razor-thin OS-mandated shims (Swift/Kotlin) delegating core logic to approved-language libraries where mobile/Apple SDKs require native entrypoints.
 
 ## CLI Quick Reference
 

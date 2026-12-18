@@ -46,6 +46,13 @@ tags = ["web", "dotnet"]
 ignored_paths = ["src/Client/wwwroot/css/open-iconic"]
 
 [[repos]]
+name = "organon"
+kind = "code"
+branch = "main"
+description = "Local-first AI work-graph engine, MCP server, and live web visualizer"
+tags = ["go", "ai", "mcp"]
+
+[[repos]]
 name = "rhema"
 kind = "code"
 branch = "main"

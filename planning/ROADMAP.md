@@ -16,6 +16,7 @@ ExoKomodo builds public-domain FOSS alternatives to proprietary SaaS tools—pri
 
 ### 3. Symbolic AI Infrastructure & Developer Workflows
 
+- [`organon`](https://github.com/exokomodo/organon): Local-first AI work-graph engine, official `go-sdk` MCP server, XDG-stored SQLite WAL, and live web visualizer.
 - [`rhema`](https://github.com/exokomodo/rhema) & [`clython`](https://github.com/exokomodo/clython): Pure-ASDF Common Lisp symbolic reasoning (Datalog, rollback, DRON, Obsidian, MCP) and Python-in-Lisp interop.
 - [`skills`](https://github.com/exokomodo/skills): Reusable AI agent skills (`cuj-design`, `source-signal-audio`, `audio-documentary`, `ralph`).
 - [`templates`](https://github.com/exokomodo/templates): Multi-language project templates pre-configured with `MIT-0`, `CODEOWNERS`, formatting, and CI.
@@ -24,7 +25,7 @@ ExoKomodo builds public-domain FOSS alternatives to proprietary SaaS tools—pri
 ## Active Proposals & Designs
 
 - **`vigil`** (*Accepted / Ready for Implementation*) — [Proposal 0001](./proposals/0001-vigil.md) · [Design 0001](./designs/0001-vigil.md) — Public-domain, self-hostable cross-platform accountability & content blocker (single monorepo with `MIT-0` Rust core/daemons/built-in MDM server + TypeScript portal + thin iOS/Android shims and `CC0-1.0` `data/`; strictly metadata-only alerts; replaces Covenant Eyes / Victory Shield).
-- **`organon`** (*Accepted / Ready for Implementation*) — [Proposal 0002](./proposals/0002-organon.md) · [Design 0002](./designs/0002-organon.md) — Local-first AI work-graph engine, official `go-sdk` MCP server, XDG-stored SQLite WAL with native v1 MVP clean-room isolation, compiled TypeScript live web visualizer, and `exokomodo/skills` companion skill (Go + `//go:embed`).
+- **`organon`** (*Accepted / Ready for Implementation*) — [`exokomodo/organon`](https://github.com/exokomodo/organon) · [Proposal 0002](./proposals/0002-organon.md) · [Design 0002](./designs/0002-organon.md) — Local-first AI work-graph engine, official `go-sdk` MCP server, XDG-stored SQLite WAL with native v1 MVP clean-room isolation, compiled TypeScript live web visualizer, and `exokomodo/skills` companion skill (Go + `//go:embed`).
 - **`lysis`** (*Accepted / Ready for Implementation*) — [Proposal 0003](./proposals/0003-lysis.md) · [Design 0003](./designs/0003-lysis.md) — AI reverse-engineering, clean-room analysis, and re-implementation (REA) toolkit built on `organon` (Go single binary + `lysis-adapter.v1` subprocess RE adapters + `exokomodo/skills` companion skill).
 
 ## How to Propose New Projects
