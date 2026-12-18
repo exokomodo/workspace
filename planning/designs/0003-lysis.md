@@ -1,6 +1,6 @@
 # Design 0003: Lysis — Architecture, Clean-Room Firewall & Work-Graph Blueprint
 
-- **Status:** Ready for Implementation
+- **Status:** Implemented
 - **Proposal:** [`../proposals/0003-lysis.md`](../proposals/0003-lysis.md)
 - **Sibling Dependency:** [`0002-organon`](../proposals/0002-organon.md) ([Design](./0002-organon.md))
 - **Affected Repos:** `exokomodo/lysis` (new), `exokomodo/skills`, `exokomodo/templates`, `exokomodo/workspace`, `exokomodo/organon` (dependency)

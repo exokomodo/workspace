@@ -1,6 +1,6 @@
 # Design 0001: Vigil — Cross-Platform Architecture, Threat Model & Protocol Specification
 
-- **Status:** Ready for Implementation
+- **Status:** Implemented
 - **Proposal:** [Proposal 0001](../proposals/0001-vigil.md)
 - **Affected Repos:** `exokomodo/vigil` (new repository), `exokomodo/workspace` (registration & compliance), `exokomodo/templates` (scaffolding)
 
