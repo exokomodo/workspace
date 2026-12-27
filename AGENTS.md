@@ -25,11 +25,15 @@ This workspace intentionally **does not use Git submodules** (which drift out of
 | `.github` | `content` (`CC0-1.0`) | Org profile (`profile/README.md`) & public-domain charter |
 | `arcade` | `code` (`MIT-0`) | Playable games showcase (`rogue-type`, `komodo-demo`) |
 | `clython` | `code` (`MIT-0`) | Python 3.12 interpreter implemented in Common Lisp |
+| `ergasterion` | `code` (`MIT-0`) | Local-first agent factory for T3 Code: live dashboard and autonomous issue dispatch |
 | `exokomodo.com` | `code` (`MIT-0`) | Web app (`.NET 10` Blazor WebAssembly + C# P5 wrapper) |
+| `iac` | `code` (`MIT-0`) | DigitalOcean and Porkbun DNS infrastructure managed with Terraform |
 | `lysis` | `code` (`MIT-0`) | AI reverse-engineering, clean-room analysis, and re-implementation toolkit built on Organon |
 | `organon` | `code` (`MIT-0`) | Local-first AI work-graph engine, MCP server, and live web visualizer |
 | `pi-local-models` | `code` (`MIT-0`) | Drop-in local open-weight GGUF runner (`llama.cpp` router) + Pi / T3 Code configuration |
+| `quietbook` | `code` (`MIT-0`) | Calm, offline, keyboard-first computer environment for kids, built on Summa and NixOS |
 | `rhema` | `code` (`MIT-0`) | Zero-Quicklisp Common Lisp Datalog, rollback store, DRON, Obsidian, MCP |
+| `sembench` | `code` (`MIT-0`) | What AI coding work costs in tokens, across agents and models |
 | `skills` | `code` (`MIT-0`) | Reusable AI agent skills and plugins (`cuj-design`, `av-ai`, `organon`, `lysis`, `ralph`) |
 | `spigot` | `code` (`MIT-0`) | Self-hosted RSS manager & publisher web app |
 | `summa` | `code` (`MIT-0`) | C23 stdlib monorepo (`dron`, `spirv`, `scheme`), `komodo` SDL3 GPU engine, `bred`, `daybreak` |

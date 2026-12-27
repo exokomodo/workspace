@@ -38,12 +38,26 @@ tags = ["lisp", "python", "compiler"]
 ignored_paths = ["tests/conformance"]
 
 [[repos]]
+name = "ergasterion"
+kind = "code"
+branch = "main"
+description = "Local-first agent factory for T3 Code: live dashboard and autonomous issue dispatch"
+tags = ["go", "ai"]
+
+[[repos]]
 name = "exokomodo.com"
 kind = "code"
 branch = "main"
 description = "ExoKomodo web app (.NET 10 Blazor WebAssembly + C# P5)"
 tags = ["web", "dotnet"]
 ignored_paths = ["src/Client/wwwroot/css/open-iconic"]
+
+[[repos]]
+name = "iac"
+kind = "code"
+branch = "main"
+description = "DigitalOcean and Porkbun DNS infrastructure managed with Terraform"
+tags = ["infra", "terraform"]
 
 [[repos]]
 name = "lysis"
@@ -67,11 +81,25 @@ description = "Drop-in local open-weight GGUF runner (llama.cpp router) + Pi / T
 tags = ["ai", "models"]
 
 [[repos]]
+name = "quietbook"
+kind = "code"
+branch = "main"
+description = "Calm, offline, keyboard-first computer environment for kids, built on Summa and NixOS"
+tags = ["scheme", "native", "nixos"]
+
+[[repos]]
 name = "rhema"
 kind = "code"
 branch = "main"
 description = "Zero-Quicklisp Common Lisp Datalog, rollback store, DRON, and MCP"
 tags = ["lisp", "ai", "datalog"]
+
+[[repos]]
+name = "sembench"
+kind = "code"
+branch = "main"
+description = "What AI coding work costs in tokens, across agents and models"
+tags = ["python", "ai", "benchmark"]
 
 [[repos]]
 name = "skills"
@@ -108,7 +136,7 @@ kind = "code"
 branch = "main"
 description = "Public-domain, self-hostable cross-platform accountability and content blocker"
 tags = ["rust", "security", "native"]
-ignored_paths = ["data"]
+ignored_paths = ["data", "third-party/licenses"]
 
 [[repos]]
 name = "workspace"
