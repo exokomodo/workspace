@@ -1,6 +1,6 @@
 # Design 0004: Nomos — Microkernel, `DRON v2` Arena IPC, `NIR` AOT Runtime & Semantic Compositor
 
-- **Status:** Ready for Implementation
+- **Status:** Implemented
 - **Proposal:** [`../proposals/0004-nomos.md`](../proposals/0004-nomos.md)
 - **Affected Repos:** `exokomodo/nomos` (new), `exokomodo/summa`, `exokomodo/workspace`
 - **Licensing Policy:** `MIT-0` (`Copyright 2026 ExoKomodo`) for all code and build scripts; `CC0-1.0` for specifications, schemas, and documentation; `* @exokomodo/admins` in `.github/CODEOWNERS`.
