@@ -29,6 +29,7 @@ This workspace intentionally **does not use Git submodules** (which drift out of
 | `exokomodo.com` | `code` (`MIT-0`) | Web app (`.NET 10` Blazor WebAssembly + C# P5 wrapper) |
 | `iac` | `code` (`MIT-0`) | DigitalOcean and Porkbun DNS infrastructure managed with Terraform |
 | `lysis` | `code` (`MIT-0`) | AI reverse-engineering, clean-room analysis, and re-implementation toolkit built on Organon |
+| `nomos` | `code` (`MIT-0`) | C23 capability microkernel, `NIR` bytecode AOT runtime, `DRON v2` IPC & Datalog store, semantic compositor, and `nsh` Lisp-1 shell |
 | `organon` | `code` (`MIT-0`) | Local-first AI work-graph engine, MCP server, and live web visualizer |
 | `pi-local-models` | `code` (`MIT-0`) | Drop-in local open-weight GGUF runner (`llama.cpp` router) + Pi / T3 Code configuration |
 | `quietbook` | `code` (`MIT-0`) | Calm, offline, keyboard-first computer environment for kids, built on Summa and NixOS |
