@@ -67,6 +67,13 @@ description = "AI reverse-engineering, clean-room analysis, and re-implementatio
 tags = ["go", "ai", "rea"]
 
 [[repos]]
+name = "nomos"
+kind = "code"
+branch = "main"
+description = "Public-domain C23 capability microkernel, NIR bytecode AOT runtime, DRON v2 arena IPC & Datalog object store, immediate-mode semantic UI compositor, and Lisp-1 shell"
+tags = ["c23", "os", "microkernel", "native"]
+
+[[repos]]
 name = "organon"
 kind = "code"
 branch = "main"

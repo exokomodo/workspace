@@ -69,6 +69,7 @@ make test
 | [`arcade`](https://github.com/exokomodo/arcade) | `code` | `MIT-0` | Playable games showcase (`rogue-type`, `komodo-demo`) |
 | [`clython`](https://github.com/exokomodo/clython) | `code` | `MIT-0` | Python 3.12 interpreter implemented in Common Lisp |
 | [`exokomodo.com`](https://github.com/exokomodo/exokomodo.com) | `code` | `MIT-0` | Web app (`.NET 10` Blazor WebAssembly + custom C# P5 wrapper) |
+| [`nomos`](https://github.com/exokomodo/nomos) | `code` | `MIT-0` | C23 capability microkernel, `NIR` bytecode AOT runtime, `DRON v2` IPC & Datalog store, semantic compositor, and `nsh` Lisp-1 shell |
 | [`rhema`](https://github.com/exokomodo/rhema) | `code` | `MIT-0` | Zero-Quicklisp Common Lisp Datalog, rollback, DRON, Obsidian, MCP |
 | [`skills`](https://github.com/exokomodo/skills) | `code` | `MIT-0` | Reusable AI agent skills and plugins |
 | [`spigot`](https://github.com/exokomodo/spigot) | `code` | `MIT-0` | Self-hosted RSS manager and publisher web app |
